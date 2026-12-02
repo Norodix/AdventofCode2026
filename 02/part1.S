@@ -19,13 +19,30 @@ main:
 	stp x21, x30, [sp, -16]!
 	stp x22, x23, [sp, -16]!
 
-	ldr x21, =steps
+	ldr x0, =steps
+	bl get_inter_color_steps
+	mov x1, x0
+
+3:
+	ldr x0, =printnum
+	bl printf
+99:
+	ldp x22, x23, [sp], 16
+	ldp x21, x30, [sp], 16
+	mov x0, 0
+	ret
+
+get_inter_color_steps:
+	stp x21, x30, [sp, -16]!
+	stp x22, x23, [sp, -16]!
+
+	mov x21, x0
 	mov x22, 0 // starts from 0
 	mov x23, 0 // sum
 // loop through the steps and calculate the offset
 1:
 	ldrb w0, [x21], 1
-	cbz w0, 3f // while not \0
+	cbz w0, 99f // while not \0
 	bl get_index_from_char
 	// x0 is the next step, x22 is the previous step
 	sub x22, x0, x22
@@ -41,14 +58,10 @@ main:
 	mov x22, x0
 	b 1b
 
-3:
-	ldr x0, =printnum
-	mov x1, x23
-	bl printf
 99:
+	mov x0, x23
 	ldp x22, x23, [sp], 16
 	ldp x21, x30, [sp], 16
-	mov x0, 0
 	ret
 
 // x0 is the character
