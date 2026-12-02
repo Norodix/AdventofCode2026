@@ -13,12 +13,14 @@ printnum:
 .global main
 
 // x21 is the current step pointer
+// x22 stores the index from the last step
+// x23 is the sum accumulator
 main:
 	stp x21, x30, [sp, -16]!
 	stp x22, x23, [sp, -16]!
 
 	ldr x21, =steps
-	mov x22, 0
+	mov x22, 0 // starts from 0
 	mov x23, 0 // sum
 // loop through the steps and calculate the offset
 1:
