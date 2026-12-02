@@ -1,6 +1,6 @@
 target remote localhost:1234
 tui enable
-layout asm
+layout src
 layout reg
 foc cmd
 b main
