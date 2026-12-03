@@ -1,5 +1,6 @@
 .data
 
+map:
 #include "input"
 
 .ascii ".#..."
@@ -18,7 +19,6 @@
 .ascii "....#.."
 .byte 0
 
-map:
 .ascii "#..#..#"
 .ascii "......."
 .ascii "......."
@@ -35,6 +35,13 @@ map:
 .ascii "#######"
 .ascii "#######"
 .ascii "#######"
+.byte 0
+
+.ascii "#.###"
+.ascii ".##.#"
+.ascii "##.##"
+.ascii ".#.#."
+.ascii ".##.#"
 .byte 0
 
 
@@ -169,19 +176,23 @@ check_square:
 	sub x9, x1, x0 // B - A
 	udiv x10, x9, x2 // (B-A) / n
 	// msub a, b, c = c - a*b
-	msub x11, x2, x10, x9 // (B-A) % n
+	udiv x3, x0, x2 // A / n
+	msub x3, x2, x3, x0 // A % n alias (A-(A/N)*N)
+	udiv x4, x1, x2 // B / n
+	msub x4, x2, x4, x1 // B % n
+	sub x11, x4, x3
 
 	// Don't consider the case where B is above or to the left
 	cmp x10, xzr
 	blt not_square
 	cmp x11, xzr
-	blt not_square
-
+	// Don't consider case where A is directly above B to avoid re-counting
+	ble not_square
 	mov x8, '#'
-
 	// To check the other two vertices, get their r and c
 	// dx -> dy
 	// dy * (-1) -> dx
+	// This is not computed correctly
 	udiv x12, x0, x2 // A / n -> row
 	// msub a, b, c = c - a*b
 	msub x13, x2, x12, x0 // A % n -> col
