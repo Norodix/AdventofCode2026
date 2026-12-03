@@ -1,13 +1,15 @@
 .data
 
 map:
-.ascii "#...#"
-.ascii "....."
-.ascii "..#.#"
-.ascii "....."
-.ascii "#.#.#"
+#include "input"
+// .ascii "#####"
+// .ascii "#####"
+// .ascii "#####"
+// .ascii "#####"
+// .ascii "#####"
 .byte 0
 map_end:
+
 
 printnum:
 .asciz "%d\n"
@@ -60,25 +62,35 @@ loop_col:
 	// x1 is max size (1 means 1 step so 2x2 square)
 	max x24 x22 x23
 	sub x24, x21, x24
+	sub x24, x24, 1
+loop_square:
+	// x24 is the maximum step-size
+	// zero step is not considered a square, so skip it too
+	cbz x24, loop_square_end
+
+	mov x0, x22 // row
+	mov x1, x23 // col
+	mov x2, x24 // step
+	mov x3, x21 // total size
+	bl check_square
+	add x25, x25, x0 // accumulate
+
+	sub x24, x24, 1
+	b loop_square
+loop_square_end:
+
 
 	add x23, x23, 1
 	cmp x23, x21
 	blt loop_col
+loop_col_end:
 	
 	add x22, x22, 1
 	cmp x22, x21
 	blt loop_row
+loop_row_end:
 
-	// x0 is the row
-	mov x0, 0
-	// x1 is the column
-	mov x1, 0
-	// x2 is the size (step-size)
-	mov x2, 3
-	// x3 is the total size
-	mov x3, 5
-	bl check_square
-	mov x1, x0
+	mov x1, x25
 	ldr x0, =printnum
 	bl printf
 
