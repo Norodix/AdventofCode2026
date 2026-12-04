@@ -6,6 +6,8 @@ printnum:
 pattern:
 .asciz "abc"
 
+empty_string:
+.asciz ""
 good_string:
 .asciz "a?c?bcabc"
 bad_string:
@@ -119,6 +121,11 @@ contract_string:
 // x1 points to a memory address that stores the pattern
 test_pattern:
 	mov x5, x1
+	// early return if pattern string is empty
+	ldrb w2, [x1]
+	cbnz w2, 1f
+	mov x0, 0
+	ret
 1:
 	ldrb w2, [x0]
 	cbnz w2, 2f
@@ -157,6 +164,13 @@ main:
 	stp x21, x30, [sp, -16]!
 	stp x22, x23, [sp, -16]!
 	stp x24, x25, [sp, -16]!
+
+	ldr x0, =good_string
+	ldr x1, =empty_string
+	bl test_pattern
+	mov x1, x0
+	ldr x0, =printnum
+	bl printf
 
 	ldr x0, =good_string
 	ldr x1, =pattern
