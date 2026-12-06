@@ -1,11 +1,11 @@
 .bss
 
-// allocate space for 2000 lights
+// allocate space for 2050 lights
 // each light can have up to 4 neighbors (16 bytes)
 // 0 is an invalid id
 // ids are stored in 4 bytes
 lights:
-.space 32000
+.space 32800
 lights_end:
 
 .data
