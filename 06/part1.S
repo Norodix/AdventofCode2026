@@ -1,11 +1,11 @@
 .bss
 
 // allocate space for 2000 lights
-// each light can have up to 4 neighbors
+// each light can have up to 4 neighbors (16 bytes)
 // 0 is an invalid id
 // ids are stored in 4 bytes
 lights:
-.space 8000
+.space 32000
 lights_end:
 
 .data
@@ -16,7 +16,7 @@ printnum_tab:
 .asciz "%d\t"
 
 printlight:
-.asciz "%d -> %d %d %d %d"
+.asciz "%d -> %d %d %d %d\n"
 
 input_connections:
 .asciz "7-8"
@@ -45,6 +45,20 @@ ldr x0, =printlight
 bl printf
 .endm
 
+// prints the light at address addr
+.macro print_light_id id
+mov x1, \id
+ldr x2, =lights
+mov x3, 16
+madd x0, x1, x3, x2
+ldr w2, [x0]
+ldr w3, [x0, 4]
+ldr w4, [x0, 8]
+ldr w5, [x0, 12]
+ldr x0, =printlight
+bl printf
+.endm
+
 .global main
 
 // Add connection to light
@@ -56,12 +70,51 @@ add_conn:
 
 	mov x20, x0
 	mov x21, x1
-	ldr x0, =printnum_tab
-	mov x1, x20
-	bl printf
-	ldr x0, =printnum
-	mov x1, x21
-	bl printf
+	
+	ldr x0, =lights
+	mov x1, 16
+	madd x22, x20, x1, x0 // pointer to light
+
+	mov x1, 4
+1:
+	ldr w0, [x22]
+	cbz w0, 2f
+	add x22, x22, x1
+	b 1b
+2:
+	str w21, [x22]
+
+	ldp x21, x22, [sp], 16
+	ldp x20, x30, [sp], 16
+ret
+
+// Count the connections of the light id x0
+count_conn:
+	stp x20, x30, [sp, -16]!
+	stp x21, x22, [sp, -16]!
+
+	mov x20, x0
+	mov x21, 0 // accumulator
+	
+	ldr x0, =lights
+	mov x1, 16
+	mov x2, 1
+	madd x22, x20, x1, x0 // pointer to light
+
+	ldr w0, [x22]
+	cmp w0, wzr
+	cinc x21, x21, ne
+	ldr w0, [x22,4]
+	cmp w0, wzr
+	cinc x21, x21, ne
+	ldr w0, [x22,8]
+	cmp w0, wzr
+	cinc x21, x21, ne
+	ldr w0, [x22,12]
+	cmp w0, wzr
+	cinc x21, x21, ne
+
+	mov x0, x21
 
 	ldp x21, x22, [sp], 16
 	ldp x20, x30, [sp], 16
@@ -71,6 +124,42 @@ ret
 // Find the connection x1 in x0 and replace it with 0
 // Both x0 and x1 are id-s
 remove_conn:
+	stp x20, x30, [sp, -16]!
+	stp x21, x22, [sp, -16]!
+
+	mov x20, x0
+	mov w21, w1 // accumulator
+	
+	ldr x0, =lights
+	mov x1, 16
+	mov x2, 1
+	madd x22, x20, x1, x0 // pointer to light
+
+	ldr w0, [x22]
+	cmp w0, w21
+	csel w1, wzr, w0, eq
+	str w1, [x22]
+
+	ldr w0, [x22, 4]
+	cmp w0, w21
+	csel w1, wzr, w0, eq
+	str w1, [x22, 4]
+
+	ldr w0, [x22, 8]
+	cmp w0, w21
+	csel w1, wzr, w0, eq
+	str w1, [x22, 8]
+
+	ldr w0, [x22, 12]
+	cmp w0, w21
+	csel w1, wzr, w0, eq
+	str w1, [x22, 12]
+
+	ldp x21, x22, [sp], 16
+	ldp x20, x30, [sp], 16
+ret
+
+delete_light:
 ret
 
 main:
@@ -115,7 +204,7 @@ next_line:
 	cmp x0, x1
 	bne parse_next_line
 // finished parsing
-
+	
 99:
 	add sp, sp, 16
 	ldp x23, x24, [sp], 16
