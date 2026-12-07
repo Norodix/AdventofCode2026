@@ -102,14 +102,14 @@ add_conn:
 ret
 
 // x0 is the number to search for
-// x1 is the base pointer of the null-terminated array (4 byte elements)
+// x1 is the base pointer of the null-terminated array (4 byte elements + 4 byte padding)
 is_in_array:
 1:
 	ldr w2, [x1]
 	cmp w2, w0
 	beq 3f
 	cbz w2, 2f
-	add x1, x1, 4
+	add x1, x1, 8
 	b 1b
 2: // not in array
 	mov x0, 0
@@ -131,9 +131,6 @@ get_distance_bfs:
 	stp x25, x26, [sp, -16]!
 	mov x20, x0
 	mov x21, x1
-	// Allocate space for visited ids
-	sub sp, sp, visited_nodes_size
-	mov x22, sp
 	// Allocate space for ids to be visited and the associated distances
 	sub sp, sp, next_nodes_size
 	mov x23, sp
@@ -159,7 +156,7 @@ get_distance_bfs:
 		cbz w6, 20f // zero neighbor, dont care
 		//   check if neighbor is in the visited array
 		mov w0, w6
-		mov x1, x22
+		mov x1, sp
 		bl is_in_array
 		cbnz x0, 20f // already visited, move on
 		//   if not, add it to to the next array with this distance+1
@@ -174,8 +171,7 @@ get_distance_bfs:
 	b 1b // do this until the target (x21 is found)
 
 99:
-	mov w0, w1
-	add sp, sp, visited_nodes_size
+	mov w0, w26
 	add sp, sp, next_nodes_size
 	ldp x25, x26, [sp], 16
 	ldp x23, x24, [sp], 16
@@ -226,8 +222,8 @@ next_line:
 	bne parse_next_line
 // finished parsing
 
-	mov x0, 1
-	mov x1, 7
+	mov x0, 5
+	mov x1, 6
 	bl get_distance_bfs
 
 	mov x1, x0
