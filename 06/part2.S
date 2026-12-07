@@ -4,9 +4,8 @@
 // To do that we need a bfs to find the distance (radii of the circles) and then iterate over the 
 // edges of one of the circles and find a coordinate pair that matches all 3 distances
 
-num_nodes=1700
-visited_nodes_size=0x4000
-next_nodes_size=0x2000
+next_nodes_size=0x4000 // at least 1681*8bytes ~= 13K
+
 .bss
 
 // allocate space for 2050 lights
@@ -23,11 +22,13 @@ printnum:
 .asciz "%d\n"
 printnum_tab:
 .asciz "%d\t"
+print_conn_dot:
+.asciz "%d -- %d;\n"
 
 printlight:
 .asciz "%d -> %d %d %d %d\n"
 
-input_connections:
+//input_connections:
 .asciz "7-8"
 .asciz "6-9,8"
 .asciz "1-4,6"
@@ -35,11 +36,11 @@ input_connections:
 .asciz "9-2,4"
 .asciz "3-1"
 .asciz "8-3"
-input_connections_end:
-
-//input_connections:
-#include "input"
 //input_connections_end:
+
+input_connections:
+#include "input"
+input_connections_end:
 
 .text
 
@@ -83,6 +84,11 @@ add_conn:
 
 	mov x20, x0
 	mov x21, x1
+
+//	mov x1, x20
+//	mov x2, x21
+//	ldr x0, =print_conn_dot
+//	bl printf
 	
 	ldr x0, =lights
 	mov x1, 16
@@ -135,8 +141,13 @@ get_distance_bfs:
 	sub sp, sp, next_nodes_size
 	mov x23, sp
 	mov x24, sp
+	// clear the stack
+	mov x0, sp
+	mov x1, 0
+	mov x2, next_nodes_size
+	bl memset
 	// push x0 to the next id array with distance 0
-	stp w0, wzr, [x24], 8 // post increment
+	stp w20, wzr, [x24], 8 // post increment
 
 1:
 	// take the next id from the array
@@ -221,12 +232,27 @@ next_line:
 	cmp x0, x1
 	bne parse_next_line
 // finished parsing
-
-	mov x0, 5
-	mov x1, 6
+	
+	mov x0, 1
+	mov x1, 2026
 	bl get_distance_bfs
+	mov x21, x0
+	mov x0, 2
+	mov x1, 2026
+	bl get_distance_bfs
+	mov x22, x0
+	mov x0, 3
+	mov x1, 2026
+	bl get_distance_bfs
+	mov x23, x0
 
-	mov x1, x0
+	mov x1, x21
+	ldr x0, =printnum
+	bl printf
+	mov x1, x22
+	ldr x0, =printnum
+	bl printf
+	mov x1, x23
 	ldr x0, =printnum
 	bl printf
 
