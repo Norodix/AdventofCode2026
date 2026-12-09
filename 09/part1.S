@@ -1,170 +1,322 @@
 .data
 
 mainboard:
-.ascii ".........."
-side_len=.-mainboard
-.ascii ".|.F..|..."
-.ascii "..|....-.."
-.ascii "...L.F-..J"
-.ascii "L...#...-."
-.ascii ".....-...|"
-.ascii "..7#L..|.."
-.ascii "|........."
-.ascii "..||..-.-."
-.ascii ".........."
+
+//.ascii ".........."
+//side_len=.-mainboard
+//.ascii ".|.F..|..."
+//.ascii "..|....-.."
+//.ascii "...L.F-..J"
+//.ascii "L...#...-."
+//.ascii ".....-...|"
+//.ascii "..7#L..|.."
+//.ascii "|........."
+//.ascii "..||..-.-."
+//.ascii ".........."
+
+#include "input"
 mainboard_end:
 mainboard_len=.-mainboard
 .word 0
 
-char_map:
-// Obstruction to deduction map
-// NESW
-// -
-.byte 0
-// W
-.byte 0
-// S
-.byte 0
-// SW
-.byte 'L'
-// E
-.byte 0
-// E W
-.byte '|'
-// ES
-.byte 'J'
-// ESW
-.byte 0
-// N
-.byte 0
-// N  W
-.byte 'F'
-// N S
-.byte '-'
-// N SW
-.byte 0
-// NE
-.byte '7'
-// NE W
-.byte 0
-// NES
-.byte 0
-// NESW
-.byte 0
-
+possible_chars:
+.asciz "F-7L|J"
 
 .text
 
 .global main
 
+// test if w0 connects down
+// returns 0 if definitely not, 1 otherwise
+// 1 means maybe
+blocks_down:
+	stp x20, x30, [sp, -16]!
+	cmp w0, 'J'
+	beq 2f
+	cmp w0, 'L'
+	beq 2f
+	cmp w0, '-'
+	beq 2f
+	cmp w0, '#'
+	beq 2f
+1:
+	mov x0, 0
+	b 99f
+2:
+	mov x0, 1
+99:
+	ldp x20, x30, [sp], 16
+	ret
+
+connects_down:
+	stp x20, x30, [sp, -16]!
+	cmp x0, '.'
+	beq 2f
+	bl blocks_down
+	cbnz x0, 2f
+	mov x0, 1
+	ldp x20, x30, [sp], 16
+	ret
+2:
+	mov x0, 0
+	ldp x20, x30, [sp], 16
+	ret
+
+blocks_up:
+	stp x20, x30, [sp, -16]!
+	cmp w0, 'F'
+	beq 2f
+	cmp w0, '7'
+	beq 2f
+	cmp w0, '-'
+	beq 2f
+	cmp w0, '#'
+	beq 2f
+1:
+	mov x0, 0
+	b 99f
+2:
+	mov x0, 1
+99:
+	ldp x20, x30, [sp], 16
+	ret
+
+connects_up:
+	stp x20, x30, [sp, -16]!
+	cmp x0, '.'
+	beq 2f
+	bl blocks_up
+	cbnz x0, 2f
+	mov x0, 1
+	ldp x20, x30, [sp], 16
+	ret
+2:
+	mov x0, 0
+	ldp x20, x30, [sp], 16
+	ret
+
+blocks_left:
+	stp x20, x30, [sp, -16]!
+	cmp w0, 'F'
+	beq 2f
+	cmp w0, 'L'
+	beq 2f
+	cmp w0, '|'
+	beq 2f
+	cmp w0, '#'
+	beq 2f
+1:
+	mov x0, 0
+	b 99f
+2:
+	mov x0, 1
+99:
+	ldp x20, x30, [sp], 16
+	ret
+
+connects_left:
+	stp x20, x30, [sp, -16]!
+	cmp x0, '.'
+	beq 2f
+	bl blocks_left
+	cbnz x0, 2f
+	mov x0, 1
+	ldp x20, x30, [sp], 16
+	ret
+2:
+	mov x0, 0
+	ldp x20, x30, [sp], 16
+	ret
+
+blocks_right:
+	stp x20, x30, [sp, -16]!
+	cmp w0, '7'
+	beq 2f
+	cmp w0, 'J'
+	beq 2f
+	cmp w0, '|'
+	beq 2f
+	cmp w0, '#'
+	beq 2f
+1:
+	mov x0, 0
+	b 99f
+2:
+	mov x0, 1
+99:
+	ldp x20, x30, [sp], 16
+	ret
+
+connects_right:
+	stp x20, x30, [sp, -16]!
+	cmp x0, '.'
+	beq 2f
+	bl blocks_right
+	cbnz x0, 2f
+	mov x0, 1
+	ldp x20, x30, [sp], 16
+	ret
+2:
+	mov x0, 0
+	ldp x20, x30, [sp], 16
+	ret
 
 deduce_pos:
 	stp x20, x30, [sp, -16]!
 	stp x21, x22, [sp, -16]!
 	stp x23, x24, [sp, -16]!
 	stp x25, x26, [sp, -16]!
+	stp x27, x28, [sp, -16]!
 
 	pos_index .req x20
 	mov pos_index, x0
-	ldr x21, =mainboard
-	ldrb w0, [x21, pos_index]
+	ldr x9, =mainboard
+	ldrb w0, [x9, pos_index]
+	add x9, x9, pos_index
 	cmp w0, '.'
 	bne no_deduction // if this is not unknown, just skip it
 
-	row .req x22
-	col .req x23
+	row .req x21
+	col .req x22
 
 	mov x1, side_len
 	udiv row, pos_index, x1
 	// msub a, b, c = c - a*b
 	msub col, row, x1, pos_index
 
-	// check 4 neighbors
-	// collect obstructions in the lower 4 bits of x2
-	mov x2, 0
-	cbz row, north_obstructed
-	sub x0, row, 1
-	madd x0, x0, x1, col
-	ldrb w0, [x21, x0]
-	cmp w0, '#'
-	beq north_obstructed
-	cmp w0, '-'
-	beq north_obstructed
-	cmp w0, 'L'
-	beq north_obstructed
-	cmp w0, 'J'
-	beq north_obstructed
-	b 1f
-north_obstructed:
-	orr x2, x2, 1
-1:
+	sub x1, x1, 1 // limit
 
-	lsl x2, x2, 1
-	sub x0, x1, 1
-	cmp col, x0
-	beq east_obstructed
-	add x0, col, 1
-	madd x0, row, x1, x0
-	ldrb w0, [x21, x0]
-	cmp w0, '#'
-	beq east_obstructed
-	cmp w0, '|'
-	beq east_obstructed
-	cmp w0, 'L'
-	beq east_obstructed
-	cmp w0, 'F'
-	beq east_obstructed
-	b 1f
-east_obstructed:
-	orr x2, x2, 1
-1:
+	north .req w23
+	east  .req w24
+	south .req w25
+	west  .req w26
 
-	lsl x2, x2, 1
-	sub x0, x1, 1
-	cmp row, x0
-	beq south_obstructed
-	add x0, row, 1
-	madd x0, x0, x1, col
-	ldrb w0, [x21, x0]
-	cmp w0, '#'
-	beq south_obstructed
-	cmp w0, '-'
-	beq south_obstructed
-	cmp w0, 'F'
-	beq south_obstructed
-	cmp w0, '7'
-	beq south_obstructed
-	b 1f
-south_obstructed:
-	orr x2, x2, 1
+	cmp row, 0
+	bne 1f
+	mov north, '#'
+	b 2f
 1:
+	sub x0, x9, side_len
+	ldrb north, [x0]
+2:
 
-	lsl x2, x2, 1
-	cbz col, west_obstructed
-	sub x0, col, 1
-	madd x0, row, x1, x0
-	ldrb w0, [x21, x0]
-	cmp w0, '#'
-	beq west_obstructed
-	cmp w0, '|'
-	beq west_obstructed
-	cmp w0, '7'
-	beq west_obstructed
-	cmp w0, 'J'
-	beq west_obstructed
-	b 1f
-west_obstructed:
-	orr x2, x2, 1
+	cmp col, x1
+	bne 1f
+	mov east, '#'
+	b 2f
 1:
+	add x0, x9, 1
+	ldrb east, [x0]
+2:
+
+	cmp row, x1
+	bne 1f
+	mov south, '#'
+	b 2f
+1:
+	add x0, x9, side_len
+	ldrb south, [x0]
+2:
+
+	cmp col, 0
+	bne 1f
+	mov west, '#'
+	b 2f
+1:
+	sub x0, x9, 1
+	ldrb west, [x0]
+2:
 	
-	// get the deduced char from the char map based on obstructions
-	ldr x0, =char_map
-	ldrb w0, [x0, x2]
-	b 99f
+	// what fits here so far
+	mov w27, 0
+	ldr x28, =possible_chars
+
+	// for every character that could go here
+20:
+	// test east
+	ldrb w0, [x28]
+	bl connects_right
+	mov w1, w0
+	mov w0, east
+	bl blocks_left
+	and w0, w0, w1
+	cbnz w0, 50f
+	ldrb w0, [x28]
+	bl blocks_right
+	mov w1, w0
+	mov w0, east
+	bl connects_left
+	and w0, w0, w1
+	cbnz w0, 50f
+
+	// test west
+	ldrb w0, [x28]
+	bl connects_left
+	mov w1, w0
+	mov w0, west
+	bl blocks_right
+	and w0, w0, w1
+	cbnz w0, 50f
+	ldrb w0, [x28]
+	bl blocks_left
+	mov w1, w0
+	mov w0, west
+	bl connects_right
+	and w0, w0, w1
+	cbnz w0, 50f
+
+	// test north
+	ldrb w0, [x28]
+	bl connects_up
+	mov w1, w0
+	mov w0, north
+	bl blocks_down
+	and w0, w0, w1
+	cbnz w0, 50f
+	ldrb w0, [x28]
+	bl blocks_up
+	mov w1, w0
+	mov w0, north
+	bl connects_down
+	and w0, w0, w1
+	cbnz w0, 50f
+
+	// test south
+	ldrb w0, [x28]
+	bl connects_down
+	mov w1, w0
+	mov w0, south
+	bl blocks_up
+	and w0, w0, w1
+	cbnz w0, 50f
+	ldrb w0, [x28]
+	bl blocks_down
+	mov w1, w0
+	mov w0, south
+	bl connects_up
+	and w0, w0, w1
+	cbnz w0, 50f
+
+	// if we get to this point there is no contradiction
+	cbnz w27, multiple_fits
+	// otherwise just save this as the candidate
+	ldrb w27, [x28]
+50:
+	add x28, x28, 1
+	ldrb w0, [x28]
+	cbnz w0, 20b
+	b single_or_none_fit
 
 no_deduction:
+multiple_fits:
 	mov x0, 0
+	b 99f
+
+single_or_none_fit:
+	mov w0, w27
+	
 99:
+	ldp x27, x28, [sp], 16
 	ldp x25, x26, [sp], 16
 	ldp x23, x24, [sp], 16
 	ldp x21, x22, [sp], 16
@@ -219,7 +371,8 @@ main:
 	b 1b // start from the beggining
 2:
 	add x20, x20, 1
-	cmp x20, mainboard_len
+	mov x15, mainboard_len
+	cmp x20, x15
 	bne 1b
 
 	mov x0, '\n'
