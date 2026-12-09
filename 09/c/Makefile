@@ -1,0 +1,20 @@
+DEPS+=$(wildcard *.h)
+OPS=-O3
+
+all: part1 part2
+
+part2: $(OBJ) part2.o
+
+part1: $(OBJ) part1.o
+
+%: $(OBJ) %.o
+	gcc $^ -o $@ -g $(OPS)
+
+%.o : %.c $(DEPS)
+	gcc $< -c -o $@ -g -I$(INC) $(DEF) $(OPS)
+
+test1: part1
+	./part1 example
+
+test2: part2
+	./part2 example
