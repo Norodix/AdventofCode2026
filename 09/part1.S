@@ -19,8 +19,14 @@ mainboard_end:
 mainboard_len=.-mainboard
 .word 0
 
+print_times:
+.space 256
+
 possible_chars:
 .asciz "F-7L|J"
+
+printnum:
+.asciz "%lu\n"
 
 .text
 
@@ -367,6 +373,10 @@ main:
 	cbz x0, 2f
 	// a char has been found
 	strb w0, [x21, x20] // save it
+	subs x20, x20, side_len
+	cmp x20, 0
+	csel x20, xzr, x20, lt
+
 	mov x20, 0
 	b 1b // start from the beggining
 2:
@@ -378,6 +388,55 @@ main:
 	mov x0, '\n'
 	bl putchar
 	bl print_mainboard
+
+	ldr x0, =print_times
+	mov x1, 2
+	strb w1, [x0, '|']
+	mov x1, 3
+	strb w1, [x0, '-']
+	mov x1, 5
+	strb w1, [x0, 'F']
+	mov x1, 7
+	strb w1, [x0, '7']
+	mov x1, 11
+	strb w1, [x0, 'L']
+	mov x1, 13
+	strb w1, [x0, 'J']
+
+	.unreq col
+	.unreq row
+	row .req x22
+	col .req x23
+	acc .req x24
+	mov acc, 0
+
+	mov row, 0
+10:
+	mov col, 0
+20:
+		// index
+		mov x6, side_len
+		madd x3, row, x6, col
+		ldrb w0, [x21, x3]
+		ldr x2, =print_times
+		ldrb w1, [x2, x0]
+		mov x5, 1000
+		madd x0, col, x5, row // col * 1000 + row
+		add x0, x0, 1
+		madd acc, x0, x1, acc // acc += w1*factor
+
+	add col, col, 1
+	cmp col, side_len
+	bne 20b
+
+	add row, row, 1
+	cmp row, side_len
+	bne 10b
+
+	mov x1, acc
+	ldr x0, =printnum
+	bl printf
+
 
 	ldp x25, x26, [sp], 16
 	ldp x23, x24, [sp], 16
