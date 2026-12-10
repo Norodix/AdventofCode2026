@@ -6,7 +6,7 @@ map_end:
 .word 0
 
 printnum:
-.asciz "%d\n"
+.asciz "%ld\n"
 
 .text
 .global main
@@ -116,7 +116,9 @@ main:
 
 	ldr x20, =map
 	mov x21, 0
+	mov x26, 1 // global product
 1:
+	mov x25, 0 // local sum
 	// Get the row lenght for this map
 	add x0, x20, x21
 	ldr x1, =map_end
@@ -133,6 +135,7 @@ main:
 	ldrb w1, [x20, x23]
 	cbnz w1, 3f
 	// if double zero, then print a newline, increment one more and jump back to start
+	mul x26, x26, x25
 	mov x0, '\n'
 	bl putchar
 	add x21, x21, 1
@@ -144,6 +147,7 @@ main:
 	mov x0, x21
 	mov x1, x22
 	bl get_distance_bfs
+	add x25, x25, x0
 
 	mov x1, x0
 	ldr x0, =printnum
@@ -151,6 +155,10 @@ main:
 	b 2b
 
 99:
+	mov x1, x26
+	ldr x0, =printnum
+	bl printf
+
 	ldp x25, x26, [sp], 16
 	ldp x23, x24, [sp], 16
 	ldp x21, x22, [sp], 16
